@@ -876,16 +876,16 @@ document.addEventListener('touchend',function(e){
   if(Math.abs(dx)>70&&Math.abs(dy)<50)step(dx<0?1:-1);
 },{passive:true});
 S.bag=S.bag||[];
-var GX=0,GY=0,GR=0,FX=0,FY=0,FR=0,FOCUS=5,bodies=[],raf=0,still=0,W=0,H=0,oldW=0,cvs=null,ctx=null,dg=null,pend=null,beid=null;
+var GX=0,GY=0,GE=0,GR=0,FX=0,FY=0,FR=0,FOCUS=5,bodies=[],raf=0,still=0,W=0,H=0,oldW=0,cvs=null,ctx=null,dg=null,pend=null,beid=null;
 function bStat(b){if(!b.tid||!find(b.tid))return 'free';var k=b.tid+'|';return Object.keys(S.done).some(function(x){return x.indexOf(k)===0})?'done':'sched'}
 function bagActive(){return S.bag.filter(function(b){return bStat(b)!=='done'})}
 function bfind(id){return S.bag.filter(function(b){return b.id===id})[0]}
 var KS=1.2;
 function bagPh(){return W<600?1.3:1}
-function bagBase(i){return W<600?W*(0.05+i*0.0095):W*(0.03+i*0.009)}
-function bagK(){var ph=bagPh(),sum=0;bagActive().forEach(function(b){var r=bagBase(b.imp);sum+=r*r});if(!sum)return 1.3;return Math.max(ph>1?0.6:0.88,Math.min(1.35,Math.sqrt((ph>1?0.56:0.5)*GR*GR/sum)))}
+function bagBase(i){return W<600?W*(0.06+i*0.011):W*(0.03+i*0.009)}
+function bagK(){var ph=bagPh(),sum=0;bagActive().forEach(function(b){var r=bagBase(b.imp);sum+=r*r});if(!sum)return 1.3;return Math.max(ph>1?0.6:0.88,Math.min(1.35,Math.sqrt(0.5*(GR*GR+0.64*GR*GE)/sum)))}
 function rad(i){return bagBase(i)*KS}
-function geo(){GX=W/2;GY=W/2;GR=W/2-4;FR=W*0.23;FX=GX;FY=GY-GR+FR+W*0.05}
+function geo(){GX=W/2;GY=W/2;GR=W/2-4;GE=W<600?Math.round(W*0.62):0;H=W+GE;FR=W*0.23;FX=GX;FY=GY-GR+FR+W*0.05}
 function spawnPos(o,pre){
   var r=o.r,k,a,rr,x,y;
   if(o.f){
@@ -895,7 +895,7 @@ function spawnPos(o,pre){
   }
   if(pre){
     for(k=0;k<40;k++){a=Math.random()*6.2832;rr=Math.sqrt(Math.random())*Math.max(1,GR-r);x=GX+Math.cos(a)*rr;y=GY+Math.sin(a)*rr;if(Math.hypot(x-FX,y-FY)>=FR+r)break}
-    o.x=x;o.y=y;
+    o.x=x;o.y=y+Math.random()*GE;
   }else{
     var sd=Math.random()<.5?-1:1;o.x=GX+sd*(FR+r+6+Math.random()*GR*.15);o.y=GY-GR*.5;
   }
@@ -908,7 +908,8 @@ function confOut(o,cx,cy,R){
   var dx=o.x-cx,dy=o.y-cy,d=Math.sqrt(dx*dx+dy*dy),lim=R+o.r;
   if(d<lim){if(d<.001){dx=0;dy=-1;d=1}var nx=dx/d,ny=dy/d;o.x=cx+nx*lim;o.y=cy+ny*lim;var vn=o.vx*nx+o.vy*ny;if(vn<0){var k=vn>-1.5?1:1.25;o.vx-=k*vn*nx;o.vy-=k*vn*ny}}
 }
-function confine(o){if(o.f)confIn(o,FX,FY,FR);else{confIn(o,GX,GY,GR);confOut(o,FX,FY,FR)}}
+function gcy(y){return Math.max(GY,Math.min(GY+GE,y))}
+function confine(o){if(o.f)confIn(o,FX,FY,FR);else{confIn(o,GX,gcy(o.y),GR);confOut(o,FX,FY,FR)}}
 function syncBodies(pre){
   var ids={};KS=bagK();
   bagActive().forEach(function(b){
@@ -971,12 +972,12 @@ function dueFrac(o){
 function drawBall(){
   if(!ctx)return;ctx.clearRect(0,0,W,H);
   var nf=bodies.filter(function(o){return o.f}).length;
-  var g=ctx.createRadialGradient(GX-GR*.35,GY-GR*.4,GR*.1,GX,GY,GR);g.addColorStop(0,'rgba(120,190,230,.08)');g.addColorStop(1,'rgba(46,134,171,.24)');
-  ctx.beginPath();ctx.arc(GX,GY,GR,0,6.2832);ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#7A8699';ctx.lineWidth=3;ctx.stroke();
+  var g=ctx.createRadialGradient(GX-GR*.35,GY-GR*.4,GR*.1,GX,GY+GE/2,GR+GE/2);g.addColorStop(0,'rgba(120,190,230,.08)');g.addColorStop(1,'rgba(46,134,171,.24)');
+  ctx.beginPath();ctx.arc(GX,GY,GR,Math.PI,0);ctx.arc(GX,GY+GE,GR,0,Math.PI);ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#7A8699';ctx.lineWidth=3;ctx.stroke();
   ctx.beginPath();ctx.arc(GX,GY,GR-9,Math.PI*0.62,Math.PI*0.9);ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=4;ctx.lineCap='round';ctx.stroke();ctx.lineCap='butt';
   ctx.beginPath();ctx.arc(FX,FY,FR,0,6.2832);ctx.fillStyle='rgba(245,179,1,.17)';ctx.fill();ctx.strokeStyle='rgba(245,179,1,.95)';ctx.lineWidth=3;ctx.stroke();
   ctx.fillStyle='#E0A100';ctx.font='700 12px Onest,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText('\u2605 '+tr('Супер-фокус')+' '+nf+'/'+FOCUS,FX,FY-FR+FR*.22);
-  if(!bodies.length){ctx.fillStyle='#8895AA';ctx.font='500 14px Onest,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(tr('Мешок пуст. Добавьте задачу выше.'),GX,GY+GR*.55)}
+  if(!bodies.length){ctx.fillStyle='#8895AA';ctx.font='500 14px Onest,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(tr('Мешок пуст. Добавьте задачу выше.'),GX,GY+GE+GR*.55)}
   bodies.forEach(function(o){
     if(o.hid)return;ctx.globalAlpha=o.a;
     ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,7);ctx.fillStyle=o.c;ctx.fill();
@@ -1061,7 +1062,7 @@ function drawBag(){
     '<p class="prog" id="bcnt" style="text-align:center;margin:8px 0 0"></p>'+
     '<p class="lbl" style="text-align:center;margin:0 0 6px">Перетащите шарик на день, чтобы запланировать задачу. Нажмите на шарик, чтобы изменить его.</p><p class="lbl" style="text-align:center;margin:0 0 6px">Перетащите шарик в малый шар «Супер-фокус» вверху, чтобы выделить самое важное (до 5 штук).</p><p class="lbl" id="bmsg" style="text-align:center;color:#D64545;margin:0"></p>'+
     '<div class="days">'+dh+'</div><details class="card" id="barc" style="margin-top:12px"></details>';
-  cvs=document.getElementById('bc');W=document.getElementById('jar').clientWidth;H=W;geo();
+  cvs=document.getElementById('bc');W=document.getElementById('jar').clientWidth;geo();
   var dpr=window.devicePixelRatio||1;cvs.width=W*dpr;cvs.height=H*dpr;cvs.style.height=H+'px';ctx=cvs.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
   var pre=!bodies.length;
   if(!pre&&oldW&&oldW!==W){var q=W/oldW;bodies.forEach(function(o){o.x*=q;o.y*=q})}
@@ -1139,7 +1140,7 @@ document.addEventListener('pointerup',function(e){
   if(!g.m){dg=null;openBall(g.o.id);return}
   var el=document.elementFromPoint(e.clientX,e.clientY),dd=el&&el.closest('.bd'),o=g.o,r=cvs.getBoundingClientRect();
   endDrag();dg=null;o.vx=0;o.vy=0;
-  var px=e.clientX-r.left,py=e.clientY-r.top,inBig=Math.hypot(px-GX,py-GY)<=GR,bb=bfind(o.id),want=inBig?Math.hypot(px-FX,py-FY)<=FR:o.f;
+  var px=e.clientX-r.left,py=e.clientY-r.top,inBig=Math.hypot(px-GX,py-gcy(py))<=GR,bb=bfind(o.id),want=inBig?Math.hypot(px-FX,py-FY)<=FR:o.f;
   document.getElementById('bmsg').textContent='';
   if(bb&&want!==o.f){
     if(want&&bagActive().filter(function(x){return x.focus}).length>=FOCUS){document.getElementById('bmsg').textContent='Шар «Супер-фокус» полон (5 из 5)';want=o.f}
@@ -2287,7 +2288,7 @@ function sPieces(){
   return o;
 }
 function errC(e){if(!e)return '';var c=e.code||e.name||'',m=String(e.message||'').slice(0,80);return c&&m?c+': '+m:(c||m)}
-var APPV='v89';
+var APPV='v90';
 function setSyn(st){
   var e=document.getElementById('syn');if(!e)return;
   e.textContent=({sync:'Синхронизация…',ok:'☁ Синхронизировано',err:'Нет связи с облаком, повторяю попытку. Данные сохранены на этом устройстве',off:'Без синхронизации: данные только на этом устройстве'})[st]||'';
